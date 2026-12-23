@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYSTEM: 2027_INITIALIZED</title>
+    <style>
+        /* --- CRT & TERMINAL STYLING --- */
+        :root {
+            --phosphor-main: #33ff33;
+            --phosphor-dim: #1a801a;
+            --bg-color: #050505;
+            --scanline-color: rgba(0, 0, 0, 0.5);
+            --font-stack: 'Courier New', Courier, monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--phosphor-main);
+            font-family: var(--font-stack);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-shadow: 0 0 4px var(--phosphor-dim), 0 0 10px var(--phosphor-main);
+            position: relative;
+        }
+
+        /* CRT Screen Curvature & Vignette */
+        body::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.8) 100%);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Scanlines */
+        body::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(to bottom, var(--scanline-color) 50%, transparent 50%);
+            background-size: 100% 4px;
+            z-index: 10;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        /* Subtle Screen Flicker Animation */
+        @keyframes flicker {
+            0% { opacity: 0.97; }
+            5% { opacity: 0.95; }
+            10% { opacity: 0.9; }
+            15% { opacity: 0.95; }
+            20% { opacity: 0.99; }
+            50% { opacity: 0.95; }
+            80% { opacity: 0.9; }
+            100% { opacity: 0.97; }
+        }
+
+        #terminal-container {
+            width: 90%;
+            max-width: 800px;
+            height: 80vh;
+            animation: flicker 0.15s infinite;
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .line {
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.4;
+            margin-bottom: 4px;
+        }
+
+        .ascii-art {
+            font-size: clamp(6px, 1.5vw, 14px);
+            line-height: 1.1;
+            margin: 20px 0;
+            color: var(--phosphor-main);
+        }
+
+        .highlight {
+            color: #fff;
+            text-shadow: 0 0 8px #fff;
+        }
+
+        /* Blinking Cursor */
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 1em;
+            background-color: var(--phosphor-main);
+            vertical-align: bottom;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Progress Bar Styling */
+        .progress-container {
+            display: inline-block;
+            width: 300px;
+            max-width: 60%;
+        }
+        
+        /* Mobile adjustments */
+        @media (max-width: 600px) {
+            .ascii-art { font-size: 5px; }
+            .progress-container { width: 200px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="terminal-container">
+        <!-- Content injected via JS -->
+    </div>
+
+    <script>
+        /**
+         * RETRO TERMINAL BOOT SEQUENCE ENGINE
+         * Uses async/await for readable sequential execution
+         */
+        
+        const container = document.getElementById('terminal-container');
+        
+        // ASCII Art for 2027
+        const ASCII_2027 = `
+  ____   ___   ____ _____ 
+ |___ \\ / _ \\ | ___|___  )
+   __) | | | ||___ \\  / / 
+  / __/| |_| | ___) |/ /_ 
+ |_____|\\___/ |____//____|
+                          `;
+
+        const FINAL_MSG = `
+========================================
+> SYSTEM STATUS: ONLINE
+> YEAR: 2027
+> MESSAGE: HAPPY NEW YEAR, USER.
+> MAY YOUR BUGS BE FEW AND 
+> YOUR COMPILE TIMES BE SHORT.
+========================================`;
+
+        // Utility: Sleep function
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        // Utility: Create a new line element
+        function createLine(className = '') {
+            const div = document.createElement('div');
+            div.className = `line ${className}`;
+            container.appendChild(div);
+            // Auto-scroll to bottom
+            container.scrollTop = container.scrollHeight;
+            return div;
+        }
+
+        // Typewriter Effect
+        async function typeText(text, speed = 30, className = '') {
+            const line = createLine(className);
+            
+            // Add cursor
+            const cursor = document.createElement('span');
+            cursor.className = 'cursor';
+            line.appendChild(cursor);
+
+            for (let char of text) {
+                // Insert character before cursor
+                const span = document.createTextNode(char);
+                line.insertBefore(span, cursor);
+                
+                // Randomize typing speed slightly for realism
+                const jitter = Math.random() * speed;
+                await sleep(speed + jitter);
+                
+                // Keep scrolled
+                container.scrollTop = container.scrollHeight;
+            }
+
+            // Remove cursor when done typing this line
+            cursor.remove();
+            return line;
+        }
+
+        // Animated Progress Bar
+        async function showProgress(label, duration = 1500) {
+            const line = createLine();
+            line.textContent = `${label} [                    ] 0%`;
+            
+            const steps = 20;
+            const interval = duration / steps;
+            
+            for (let i = 1; i <= steps; i++) {
+                const filled = '█'.repeat(i);
+                const empty = ' '.repeat(steps - i);
+                const percent = Math.round((i / steps) * 100);
+                
+                line.textContent = `${label} [${filled}${empty}] ${percent}%`;
+                container.scrollTop = container.scrollHeight;
+                await sleep(interval);
+            }
+        }
+
+        // Main Boot Sequence
+        async function bootSequence() {
+            await sleep(800);
+            
+            await typeText('> BIOS CHECK... OK', 20);
+            await sleep(300);
+            
+            await typeText('> LOADING KERNEL MODULES...', 25);
+            await showProgress('> MOUNTING /DEV/HAPPINESS', 1200);
+            await sleep(200);
+            
+            await showProgress('> COMPILING JOY.DLL', 800);
+            await sleep(400);
+            
+            await typeText('> INITIALIZING GRAPHICS ADAPTER...', 20);
+            await sleep(600);
+            
+            await typeText('> RENDERING 2027 ASSETS...', 30);
+            await sleep(500);
+            
+            // Render ASCII Art instantly (like a graphics buffer flush)
+            const artLine = createLine('ascii-art');
+            artLine.textContent = ASCII_2027;
+            container.scrollTop = container.scrollHeight;
+            await sleep(1000);
+            
+            // Final message with highlight effect
+            await typeText(FINAL_MSG, 15, 'highlight');
+            
+            // Leave a blinking cursor at the end
+            const finalCursor = document.createElement('span');
+            finalCursor.className = 'cursor';
+            container.lastElementChild.appendChild(finalCursor);
+        }
+
+        // Start the sequence when DOM is ready
+        window.addEventListener('DOMContentLoaded', bootSequence);
+
+    </script>
+</body>
+</html>
